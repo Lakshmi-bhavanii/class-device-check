@@ -1,5 +1,7 @@
 # Class Device Check (UPRIO take-home)
 
+**Live demo:** https://lakshmi-bhavanii.github.io/class-device-check/
+
 A single-file web app (plain HTML, CSS and JavaScript, no backend) that checks a camera, microphone and speakers before class and guides the user through fixes.
 
 ## How to run locally
