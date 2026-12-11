@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Class Device Check</title>
+<meta name="color-scheme" content="light">
+<style>
+:root{
+  color-scheme: light;
+  --brand:#c2185b; --brand-dark:#880e4f; --green:#16a34a;
+  --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --bg:#fff4ec;
+}
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  body{font-family:"Segoe UI",system-ui,Arial,sans-serif;max-width:820px;margin:0 auto;
+       padding:28px 16px 60px;color:var(--ink);line-height:1.5;
+       /* top layer: black dragon fruit seeds, bottom layer: warm pink-to-cream gradient */
+       background:
+         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg fill='%232a1a20' opacity='.55'%3E%3Cellipse cx='16' cy='22' rx='3' ry='1.8' transform='rotate(30 16 22)'/%3E%3Cellipse cx='70' cy='14' rx='3' ry='1.8' transform='rotate(-25 70 14)'/%3E%3Cellipse cx='118' cy='40' rx='3' ry='1.8' transform='rotate(60 118 40)'/%3E%3Cellipse cx='40' cy='62' rx='3' ry='1.8' transform='rotate(-45 40 62)'/%3E%3Cellipse cx='92' cy='78' rx='3' ry='1.8' transform='rotate(15 92 78)'/%3E%3Cellipse cx='126' cy='112' rx='3' ry='1.8' transform='rotate(-35 126 112)'/%3E%3Cellipse cx='22' cy='104' rx='3' ry='1.8' transform='rotate(50 22 104)'/%3E%3Cellipse cx='68' cy='122' rx='3' ry='1.8' transform='rotate(-60 68 122)'/%3E%3Cellipse cx='104' cy='8' rx='3' ry='1.8' transform='rotate(20 104 8)'/%3E%3Cellipse cx='8' cy='70' rx='3' ry='1.8' transform='rotate(-10 8 70)'/%3E%3C/g%3E%3C/svg%3E") fixed,
+         linear-gradient(180deg,#ffd6e5 0,#ffe8dc 45%,var(--bg) 100%) fixed}
+  h1{font-size:30px;margin:0 0 4px;color:var(--brand-dark)}
+  .sub{margin:0 0 18px;color:var(--muted)}
+  section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:16px 0;
+          box-shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06)}
+  h2{font-size:17px;margin:0 0 12px}
+  button{padding:10px 18px;margin:4px 6px 4px 0;border:0;border-radius:10px;background:var(--brand);
+         color:#fff;font-weight:600;font-size:14px;cursor:pointer;transition:.15s}
+  button:hover{background:var(--brand-dark);transform:translateY(-1px)}
+  button.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  button.alt:hover{background:#f9fafb}
+  label{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-top:10px}
+  select{flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;
+         background:#fff;font-size:14px;color:var(--ink)}
+  video{width:100%;max-width:460px;aspect-ratio:16/9;object-fit:cover;background:#0b1020;
+        border-radius:14px;display:block;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  #meterBox{height:12px;background:#e5e7eb;border-radius:999px;overflow:hidden;max-width:460px;margin:14px 0 6px}
+  #meter{height:100%;width:0;background:#22c55e;border-radius:999px}
+  .row{margin:4px 0;font-size:14px}
+  #info{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:12px}
+  #info .row{background:#fdf6fa;border:1px solid var(--line);border-radius:10px;padding:8px 12px;
+             margin:0;display:flex;flex-direction:column}
+  #info .row b{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  #status{margin-top:8px;color:var(--muted);font-size:14px}
+  #spkAsk{margin-left:8px;font-size:14px}
+  #result{display:inline-block;font-size:20px;font-weight:700;padding:10px 20px;border-radius:999px;margin-bottom:10px}
+  #result:empty{display:none}
+  #result.good{background:#dcfce7;color:#166534}
+  #result.bad{background:#fee2e2;color:#991b1b}
+  #result.wait{background:#fef3c7;color:#92400e}
+  .good{color:#15803d}.bad{color:#b91c1c}.wait{color:#b45309}
+  #checks .row{display:flex;align-items:center;gap:8px}
+  #checks .row::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+  #guide{background:#fdf0f7;border:1px solid #f5c2dc;border-radius:14px;padding:4px 18px 14px;margin-top:14px}
+  #guide h3{color:var(--brand-dark);margin-bottom:4px}
+  #copyMsg{margin-top:6px;color:var(--green)}
+  textarea{width:100%;height:150px;border:1px solid var(--line);border-radius:10px;padding:10px;
+           font-family:Consolas,monospace;font-size:13px;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>Class Device Check</h1>
+
+<section>
+  <h2>1. Your setup</h2>
+  <div id="info"></div>
+  <button id="allow">Allow camera and microphone</button>
+  <div id="status" class="row"></div>
+</section>
+
+<section>
+  <h2>2. Camera</h2>
+  <video id="preview" autoplay playsinline muted></video>
+  <label>Camera: <select id="camSel"><option value="">Not checked yet</option></select></label>
+</section>
+
+<section>
+  <h2>3. Microphone</h2>
+  <label>Microphone: <select id="micSel"><option value="">Not checked yet</option></select></label>
+  <div id="meterBox"><div id="meter"></div></div>
+  <div class="row">Say something. The bar should move.</div>
+</section>
+
+<section>
+  <h2>4. Speakers</h2>
+  <button id="play">Play test sound</button>
+  <span id="spkAsk" hidden>Did you hear it?
+    <button id="yes">Yes</button><button id="no" class="alt">No</button></span>
+</section>
+
+<section>
+  <h2>Result</h2>
+  <div id="result"></div>
+  <div id="checks"></div>
+</section>
+
+<section>
+  <h2>Need help?</h2>
+  <label>My problem: <select id="problem">
+    <option value="cam-black">My camera is black or not working</option>
+    <option value="others-cant-hear">Others cannot hear me</option>
+    <option value="cant-hear">I cannot hear anyone</option>
+    <option value="never-asked">The browser never asked for permission</option>
+  </select></label>
+  <button id="help">Help me fix this</button>
+  <div id="guide" hidden></div>
+</section>
+
+<section>
+  <button id="copy" class="alt">Copy diagnostics for support</button>
+  <div id="copyMsg" class="row"></div>
+  <textarea id="diag" hidden></textarea>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const S = {permObj:{}, errors:[], tried:[], stream:null, camOk:null, micOk:null,
+  micHeard:false, spkOk:null, cams:[], mics:[], spks:0, kind:null, steps:[], i:0,
+  secure:window.isSecureContext};
+
+/* ---------- 1. Detect browser and OS ---------- */
+function detect(){
+  const ua = navigator.userAgent; let m, b = 'Unknown', v = '', o = 'Unknown';
+  if (m = ua.match(/Edg\/([\d.]+)/)) { b='Edge'; v=m[1]; }
+  else if (m = ua.match(/OPR\/([\d.]+)/)) { b='Opera'; v=m[1]; }
+  else if (m = ua.match(/FxiOS\/([\d.]+)/)) { b='Firefox'; v=m[1]; }
+  else if (m = ua.match(/CriOS\/([\d.]+)/)) { b='Chrome'; v=m[1]; }
+  else if (m = ua.match(/Firefox\/([\d.]+)/)) { b='Firefox'; v=m[1]; }
+  else if (m = ua.match(/Chrome\/([\d.]+)/)) { b='Chrome'; v=m[1]; }
+  else if (m = ua.match(/Version\/([\d.]+).*Safari/)) { b='Safari'; v=m[1]; }
+  if (/Windows/.test(ua)) o='Windows';
+  else if (/Android/.test(ua)) o='Android';
+  else if (/iPhone|iPad|iPod/.test(ua)) o='iOS';
+  else if (/Mac OS X|Macintosh/.test(ua)) o='macOS';
+  else if (/CrOS/.test(ua)) o='ChromeOS';
+  else if (/Linux/.test(ua)) o='Linux';
+  S.browser = b; S.bver = v.split('.')[0]; S.os = o;
+}
+
+/* ---------- 2. Permission status ---------- */
+const PL = {granted:'Allowed', denied:'Blocked', prompt:'Not asked yet',
+            unknown:'Unknown (this browser does not report it)'};
+const perm = n => S.permObj[n] ? S.permObj[n].state : 'unknown';
+async function initPerms(){
+  for (const n of ['camera','microphone']) {
+    try { const p = await navigator.permissions.query({name:n});
+          S.permObj[n] = p; p.onchange = renderInfo; }
+    catch(e) { S.permObj[n] = null; }   // Firefox and Safari may not support this
+  }
+  renderInfo();
+}
+function renderInfo(){
+  const rows = [
+    ['Browser', S.browser + ' ' + S.bver],
+    ['Operating system', S.os],
+    ['Secure page (HTTPS)', S.secure ? 'Yes' : 'NO - camera and microphone will not work'],
+    ['Camera permission', PL[perm('camera')]],
+    ['Microphone permission', PL[perm('microphone')]],
+    ['Cameras found', S.cams.length], ['Microphones found', S.mics.length]];
+  $('info').innerHTML = rows.map(r => '<div class="row"><b>' + r[0] + ':</b> ' + r[1] + '</div>').join('');
+}
+
+/* ---------- Error diagnosis ---------- */
+function log(e){ S.errors.push((e.name || 'Error') + ': ' + (e.message || '')); }
+function classify(e){
+  const n = e && e.name, m = ((e && e.message) || '').toLowerCase();
+  if (!S.secure) return 'insecure';
+  if (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') {
+    if (m.includes('system')) return 'os-block';
+    if (m.includes('dismiss')) return 'dismissed';
+    const c = perm('camera'), mi = perm('microphone');
+    if (c === 'denied' || mi === 'denied') return 'browser-block';
+    if (c === 'prompt' || mi === 'prompt') return 'dismissed';
+    if (c === 'granted' || mi === 'granted') return 'os-block';
+    return 'denied-unknown';
+  }
+  if (n === 'NotFoundError' || n === 'OverconstrainedError' || n === 'DevicesNotFoundError') return 'no-device';
+  if (n === 'NotReadableError' || n === 'AbortError' || n === 'TrackStartError') return 'in-use';
+  return 'other';
+}
+
+/* ---------- 3. Ask for access, preview, meter ---------- */
+function stopAll(){
+  if (S.stream) S.stream.getTracks().forEach(t => t.stop());
+  S.stream = null; S.meterOn = false;
+  if (S.actx) { S.actx.close(); S.actx = null; }
+  $('preview').srcObject = null; $('meter').style.width = '0';
+}
+async function start(){
+  stopAll(); S.micHeard = false; $('status').textContent = 'Waiting for your answer in the browser box...';
+  if (!S.secure || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    S.camOk = false; S.micOk = false;
+    $('status').textContent = 'Cannot access camera or microphone on this page.';
+    renderResult(); runGuide(S.secure ? 'other' : 'insecure'); return;
+  }
+  const cid = $('camSel').value, mid = $('micSel').value;
+  const vc = cid ? {deviceId:{exact:cid}} : true, ac = mid ? {deviceId:{exact:mid}} : true;
+  const f = {}; let stream = null;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:vc, audio:ac});
+  } catch (e) {
+    log(e); const k = classify(e);
+    if (['no-device','in-use','other'].includes(k)) {
+      const tr = [];   // test camera and microphone one at a time to see which one failed
+      for (const t of ['video','audio']) {
+        try { const s = await navigator.mediaDevices.getUserMedia(t === 'video' ? {video:true} : {audio:true});
+              tr.push(...s.getTracks()); }
+        catch (e2) { log(e2); f[t] = classify(e2); }
+      }
+      if (tr.length) stream = new MediaStream(tr);
+    } else { f.video = k; f.audio = k; }
+  }
+  S.stream = stream;
+  S.camOk = !!(stream && stream.getVideoTracks().length);
+  S.micOk = !!(stream && stream.getAudioTracks().length);
+  if (stream) attach(stream);
+  $('status').textContent = (S.camOk || S.micOk) ? 'Access granted.' : 'Access failed.';
+  await listDevices(); renderInfo(); renderResult();
+  const k = f.video || f.audio; if (k) runGuide(k);
+}
+function attach(stream){
+  $('preview').srcObject = new MediaStream(stream.getVideoTracks());
+  const at = stream.getAudioTracks(); if (!at.length) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  S.actx = new AC(); S.actx.resume();
+  const an = S.actx.createAnalyser(); an.fftSize = 1024;
+  S.actx.createMediaStreamSource(new MediaStream(at)).connect(an);
+  const buf = new Uint8Array(an.fftSize); S.meterOn = true;
+  (function loop(){
+    if (!S.meterOn) return;
+    an.getByteTimeDomainData(buf); let sum = 0;
+    for (const v of buf) { const d = (v - 128) / 128; sum += d * d; }
+    const rms = Math.sqrt(sum / buf.length);
+    $('meter').style.width = Math.min(100, rms * 400) + '%';
+    if (rms > 0.03 && !S.micHeard) { S.micHeard = true; renderResult(); }
+    requestAnimationFrame(loop);
+  })();
+}
+
+/* ---------- 4. Speaker test ---------- */
+function beep(){
+  const AC = window.AudioContext || window.webkitAudioContext, c = new AC();
+  const o = c.createOscillator(), g = c.createGain();
+  o.frequency.value = 440; g.gain.value = 0.2; o.connect(g); g.connect(c.destination); o.start();
+  setTimeout(() => { o.stop(); c.close(); }, 1200);
+}
+$('play').onclick = () => {
+  $('spkAsk').hidden = false;
+  const sound = new Audio('my-sound.mp3');
+  sound.play().catch(() => beep());   // if the file is missing or blocked, play the beep instead
+};
+$('yes').onclick = () => { S.spkOk = true; $('spkAsk').hidden = true; renderResult(); };
+$('no').onclick = () => { S.spkOk = false; $('spkAsk').hidden = true; renderResult(); runGuide('cant-hear'); };
+
+/* ---------- 5. Device lists and switching ---------- */
+function fill(id, list, name){
+  const sel = $(id), cur = sel.value; sel.innerHTML = '';
+  if (!list.length) { sel.innerHTML = '<option value="">No ' + name.toLowerCase() + ' found</option>'; return; }
+  list.forEach((x, i) => { const o = document.createElement('option');
+    o.value = x.deviceId; o.textContent = x.label || name + ' ' + (i + 1); sel.appendChild(o); });
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+}
+async function listDevices(){
+  try {
+    const d = await navigator.mediaDevices.enumerateDevices();
+    S.cams = d.filter(x => x.kind === 'videoinput'); S.mics = d.filter(x => x.kind === 'audioinput');
+    S.spks = d.filter(x => x.kind === 'audiooutput').length;
+    fill('camSel', S.cams, 'Camera'); fill('micSel', S.mics, 'Microphone');
+  } catch (e) { log(e); }
+}
+$('camSel').onchange = $('micSel').onchange = () => { if (S.stream) start(); };
+
+/* ---------- 6. Overall result ---------- */
+function renderResult(){
+  const items = [['Camera works', S.camOk], ['Microphone works', S.micOk],
+    ['Microphone hears your voice', S.micOk ? (S.micHeard ? true : null) : S.micOk],
+    ['Speakers work (you heard the sound)', S.spkOk]];
+  $('checks').innerHTML = items.map(x => {
+    const c = x[1] === true ? 'good' : x[1] === false ? 'bad' : 'wait';
+    const s = x[1] === true ? 'OK' : x[1] === false ? 'Problem' : 'Not checked yet';
+    return '<div class="row ' + c + '">' + x[0] + ': ' + s + '</div>'; }).join('');
+  const r = $('result');
+  if (items.every(x => x[1] === true)) { r.textContent = 'Ready for class'; r.className = 'good'; }
+  else if (items.some(x => x[1] === false)) { r.textContent = 'Issues found'; r.className = 'bad'; }
+  else { r.textContent = 'Checks not finished yet'; r.className = 'wait'; }
+}
+
+/* ---------- Troubleshooting assistant ---------- */
+function siteSettings(){
+  const b = S.browser;
+  if (b === 'Chrome' || b === 'Edge' || b === 'Opera')
+    return 'Click the icon at the left of the address bar (a lock or sliders icon), open Site settings, and set Camera and Microphone to Allow. Then reload this page.';
+  if (b === 'Firefox')
+    return 'Click the camera icon with a line through it at the left of the address bar, remove the Blocked entry, then reload this page.';
+  if (b === 'Safari' && S.os === 'iOS')
+    return 'Open the Settings app, tap Safari, then Camera and Microphone, and choose Ask or Allow. Then reload this page.';
+  if (b === 'Safari')
+    return 'In the Safari menu choose Settings, then Websites, then Camera and Microphone, and set this website to Allow. Then reload this page.';
+  return 'Open your browser site settings for this page and set Camera and Microphone to Allow. Then reload this page.';
+}
+function osSettings(){
+  const o = S.os, b = S.browser;
+  if (o === 'Windows') return 'Open Start, then Settings, then Privacy & security, then Camera. Turn on Camera access and "Let desktop apps access your camera". Do the same under Microphone.';
+  if (o === 'macOS') return 'Open the Apple menu, then System Settings, then Privacy & Security, then Camera. Turn on the switch next to ' + b + '. Do the same under Microphone.';
+  if (o === 'Android') return 'Open Settings, then Apps, then ' + b + ', then Permissions, and allow Camera and Microphone.';
+  if (o === 'iOS') return 'Open the Settings app, find ' + b + ' (or Safari), and allow Camera and Microphone.';
+  return 'Open your computer privacy settings and make sure ' + b + ' is allowed to use the camera and microphone.';
+}
+const soundPath = () => S.os === 'Windows' ? 'Open Settings, then System, then Sound, and pick the right Output device.'
+  : S.os === 'macOS' ? 'Open System Settings, then Sound, and pick the right Output device.'
+  : 'Open your sound settings and pick the right output device.';
+
+const R = {
+  'insecure': {title:'This page is not secure',
+    why:'This page was opened with ' + location.protocol + ' instead of https. Browsers do not allow camera or microphone on insecure pages.',
+    steps:() => ['Look at the address bar. If it starts with http://, change it to https:// and press Enter.',
+      'If the https:// address does not open, ask the person who sent you the link for the secure link.']},
+  'browser-block': {title:'The browser is blocking access',
+    why:'Blocked earlier: ' + 'the browser remembers a Block choice and will not ask again.',
+    steps:() => [siteSettings(), 'Reload the page and click "Allow camera and microphone" again. Choose Allow.']},
+  'dismissed': {title:'The permission box was closed',
+    why:'The box asking for permission was closed without choosing Allow or Block.',
+    steps:() => ['Click "Allow camera and microphone" again and choose Allow in the box.',
+      'No box appeared? ' + siteSettings(), 'Still nothing? Close the browser fully, open it again and retry.']},
+  'denied-unknown': {title:'Access was refused',
+    why:'The browser refused access. Either Block was clicked, the box was closed, or the browser does not tell us which.',
+    steps:() => ['Click "Allow camera and microphone" again. If a box appears, choose Allow.',
+      siteSettings(), 'Still refused? ' + osSettings()]},
+  'os-block': {title:'Your computer is blocking access',
+    why:'The browser is allowed, but the computer settings are blocking the camera or microphone.',
+    steps:() => [osSettings(), 'Close the browser completely, open it again, reload this page and click "Allow camera and microphone".']},
+  'in-use': {title:'Another app is using the device',
+    why:'The camera or microphone is there but cannot be opened. Another app or tab is usually using it.',
+    steps:() => ['Close apps like Zoom, Teams, Meet, Skype or the camera app. Also close other browser tabs that use the camera.',
+      'Unplug the camera or headset, wait 5 seconds and plug it in again.',
+      'Close the browser completely, open it again and reload this page.',
+      'Restart the computer if it still fails.']},
+  'no-device': {title:'No camera or microphone found',
+    why:'The browser cannot find a camera or microphone on this device.',
+    steps:() => ['Check that the camera or headset is plugged in firmly. Try another USB port.',
+      'On a laptop, look for a camera cover or a keyboard key with a camera icon that may switch it off.',
+      'Open the Camera and Microphone lists on this page. Pick another device if one is listed.',
+      'Restart the browser and click "Allow camera and microphone" again.']},
+  'cam-black': {title:'Camera is black or not working', why:'Let us check the common causes one by one.',
+    steps:() => [S.camOk ? 'Check that the camera cover or shutter is open.' : 'First click "Allow camera and microphone" at the top and choose Allow.',
+      perm('camera') === 'denied' ? siteSettings() : 'Pick a different camera from the Camera list on this page.',
+      'Close other apps that may be using the camera (Zoom, Teams, Meet, camera app).',
+      osSettings(), 'Close the browser, open it again and retry.']},
+  'others-cant-hear': {title:'Others cannot hear you', why:'First we check whether your microphone picks up your voice.',
+    steps:() => ['Speak now. Does the green bar on this page move? If it does not, the microphone is not picking you up.',
+      'Check your headset mute switch or the mute key on your keyboard.',
+      'Pick a different microphone from the Microphone list on this page.',
+      perm('microphone') === 'denied' ? siteSettings() : osSettings(),
+      'Close other apps that may be using the microphone, then retry.']},
+  'cant-hear': {title:'You cannot hear anyone', why:'Let us check your sound output.',
+    steps:() => ['Turn the volume up on the computer and on your speakers or headset.',
+      'Check that the computer is not muted (speaker icon near the clock or menu bar).',
+      soundPath(), 'Unplug and plug in your headset, then press "Play test sound" again.',
+      'Try another browser, or restart the computer.']},
+  'other': {title:'Something unexpected happened', why:'The browser gave an error we do not recognise.',
+    steps:() => ['Reload the page and try again.', 'Close other apps that use the camera or microphone.',
+      'Click "Copy diagnostics for support" and send it to support.']}
+};
+function runGuide(kind){
+  if (kind === 'never-asked') kind = !S.secure ? 'insecure' : perm('camera') === 'denied' || perm('microphone') === 'denied' ? 'browser-block' : 'dismissed';
+  S.kind = kind; S.steps = R[kind].steps(); S.i = 0; showStep();
+}
+function showStep(){
+  const g = $('guide'), r = R[S.kind]; g.hidden = false; g.innerHTML = '';
+  const add = (tag, text) => { const e = document.createElement(tag); e.textContent = text; g.appendChild(e); return e; };
+  add('h3', r.title); add('p', r.why);
+  if (S.i >= S.steps.length) {
+    add('p', 'We have run out of steps. Please click "Copy diagnostics for support" below and send it to support.'); return; }
+  add('p', 'Step ' + (S.i + 1) + ' of ' + S.steps.length + ': ' + S.steps[S.i]);
+  add('p', 'Did that fix it?');
+  const y = add('button', 'Yes, it works now'), n = add('button', 'No, next step'); n.className = 'alt';
+  y.onclick = () => { S.tried.push(S.kind + ' step ' + (S.i + 1) + ': fixed it');
+    g.innerHTML = ''; add('p', 'Great. Click "Allow camera and microphone" to run the check again.'); };
+  n.onclick = () => { S.tried.push(S.kind + ' step ' + (S.i + 1) + ': did not help'); S.i++; showStep(); };
+}
+$('help').onclick = () => runGuide($('problem').value);
+$('allow').onclick = start;
+
+/* ---------- Copy diagnostics ---------- */
+function diag(){
+  const yn = v => v === true ? 'yes' : v === false ? 'NO' : 'not checked';
+  return ['Device check diagnostics (' + new Date().toISOString() + ')',
+    'Browser: ' + S.browser + ' ' + S.bver, 'OS: ' + S.os,
+    'Secure page (HTTPS): ' + (S.secure ? 'yes' : 'NO (' + location.protocol + ')'),
+    'Camera permission: ' + perm('camera'), 'Microphone permission: ' + perm('microphone'),
+    'Cameras found: ' + S.cams.length + (S.cams.length ? ' (' + S.cams.map(x => x.label || 'unnamed').join(', ') + ')' : ''),
+    'Microphones found: ' + S.mics.length + (S.mics.length ? ' (' + S.mics.map(x => x.label || 'unnamed').join(', ') + ')' : ''),
+    'Camera works: ' + yn(S.camOk), 'Microphone works: ' + yn(S.micOk),
+    'Microphone heard voice: ' + (S.micHeard ? 'yes' : 'no'), 'Speaker test heard: ' + yn(S.spkOk),
+    'Last diagnosis: ' + (S.kind || 'none'),
+    'Errors seen: ' + (S.errors.join(' | ') || 'none'),
+    'Steps tried: ' + (S.tried.join('; ') || 'none')].join('\n');
+}
+$('copy').onclick = async () => {
+  const t = diag();
+  try { await navigator.clipboard.writeText(t); $('copyMsg').textContent = 'Copied. Paste it into your support ticket.'; }
+  catch (e) { const ta = $('diag'); ta.hidden = false; ta.value = t; ta.select();
+    $('copyMsg').textContent = 'Could not copy automatically. Copy the text below.'; }
+};
+
+/* ---------- Start up ---------- */
+detect(); renderInfo(); renderResult(); initPerms();
+if (navigator.mediaDevices) {
+  listDevices().then(renderInfo);
+  navigator.mediaDevices.addEventListener('devicechange', () => listDevices().then(renderInfo));
+}
+</script>
+</body>
+</html>
